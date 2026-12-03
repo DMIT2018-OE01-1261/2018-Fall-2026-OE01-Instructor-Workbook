@@ -1,0 +1,63 @@
+﻿@page "/SamplePages/ListToList"
+
+<PageTitle>List To List</PageTitle>
+<MudText Typo="Typo.h3">Simple List to List</MudText>
+<DMIT2018FeedbackAndErrorDisplay ErrorDetails="@errorDetails" ErrorMessage="@errorMessage" FeedbackMessage="@feedbackMessage" />
+
+<MudGrid>
+	<MudItem xs="12" md="6">
+		<MudDataGrid Items="inventory.Where(x => !shoppingCart.Select(p => p.PartID).Contains(x.PartID))"
+				     Dense
+					 Striped
+					 FixedFooter
+					 FixedHeader
+					 Height="65vh">
+			<ToolBarContent>
+				<MudText Typo="Typo.h6">Availble Inventory</MudText>
+			</ToolBarContent>
+			<Columns>
+				<PropertyColumn Property="x => x.CategoryName" Title="Category" />
+				<PropertyColumn Property="x => x.Description" Title="Description" />
+				<PropertyColumn Property="@(x => x.Price.ToString("C2"))" Title="Price" />
+				<TemplateColumn>
+					<CellTemplate>
+						<MudIconButton Color="Color.Primary"
+									   Icon="@Icons.Material.Filled.AddShoppingCart" 
+									   OnClick="() => AddPartToCart(context.Item)"/>
+					</CellTemplate> 
+				</TemplateColumn>
+			</Columns>
+			<PagerContent>
+				<MudText><strong>Items:</strong> @inventory.Where(x => !shoppingCart.Select(p => p.PartID).Contains(x.PartID)).Count()</MudText>
+			</PagerContent>
+		</MudDataGrid>
+	</MudItem>
+
+	<MudItem xs="12" md="6">
+		<MudDataGrid Items="shoppingCart"
+					 Dense
+					 Striped
+					 FixedFooter
+					 FixedHeader
+					 Height="65vh">
+			<ToolBarContent>
+				<MudText Typo="Typo.h6">Shopping Cart</MudText>
+			</ToolBarContent>
+			<Columns>
+				<PropertyColumn Property="x => x.PartID" Title="Part ID" />
+				<PropertyColumn Property="x => x.PartDescription" Title="Description" />
+				<PropertyColumn Property="@(x => x.Price.ToString("C2"))" Title="Price" />
+				<TemplateColumn>
+					<CellTemplate>
+						<MudIconButton Color="Color.Primary"
+									   Icon="@Icons.Material.Filled.RemoveShoppingCart" 
+									   OnClick="() => RemoveFromCart(context.Item)"/>
+					</CellTemplate>
+				</TemplateColumn>
+			</Columns>
+			<PagerContent>
+				<MudText><strong>Items:</strong> @shoppingCart.Count()</MudText>
+			</PagerContent>
+		</MudDataGrid>
+	</MudItem>
+</MudGrid>

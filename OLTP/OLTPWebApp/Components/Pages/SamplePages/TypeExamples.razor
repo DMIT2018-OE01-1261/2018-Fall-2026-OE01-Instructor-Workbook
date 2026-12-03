@@ -1,0 +1,49 @@
+﻿@page "/SamplePages/ValuevsReference"
+
+<PageTitle>Value vs Reference</PageTitle>
+
+<MudText Typo="Typo.h3">Value Types vs Reference Types</MudText>
+
+<MudText Class="mt-2 mb-4">
+	When you copy a <b>value type</b> (int, decimal, bool, DateTime, any struct) you get a brand new copy.
+	Changing the copy does not change the original.
+	When you copy a <b>reference type</b> (any class, List, array) you only copy the address.
+	Both variables point at the same object, so a change through one is seem thought the other.
+	Each example below copies a variable, changes the copy, then shows both.
+</MudText>
+
+<MudButton OnClick="RunAll" Variant="Variant.Filled" Color="Color.Primary" Class="mr-2">Run All</MudButton>
+<MudButton OnClick="ClearAll" Variant="Variant.Outlined" Color="Color.Secondary">Clear All</MudButton>
+
+<MudGrid Spacing="4" Class="mt-2">
+    @foreach (var demo in demos)
+    {
+        <MudItem xs="12" md="6">
+            <MudCard Elevation="4" Style="height: 100%;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5">@demo.Title</MudText>
+                        <MudChip T="string" Size="Size.Small"
+                                 Color="@(demo.IsShared ? Color.Warning : Color.Success)">
+                            @demo.Label
+                        </MudChip>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <pre style="background: #f5f5f5; padding: 8px; border-radius: 4px; font-size: 0.85rem; white-space: pre-wrap;">@demo.Code</pre>
+
+                    @if (demo.Output.Count > 0)
+                    {
+                        <MudText Typo="Typo.subtitle2" Class="mt-3">Result</MudText>
+                        <pre style="background: #e8f5e9; padding: 8px; border-radius: 4px; font-size: 0.85rem; white-space: pre-wrap;">@string.Join(Environment.NewLine, demo.Output)</pre>
+                        <MudText Typo="Typo.body2" Class="mt-2"><b>Why:</b> @demo.Why</MudText>
+                    }
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton OnClick="@(() => Run(demo))" Variant="Variant.Filled" Color="Color.Primary">Run</MudButton>
+                    <MudButton OnClick="@(() => demo.Output.Clear())" Variant="Variant.Text">Clear</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+    }
+</MudGrid>
