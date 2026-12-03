@@ -140,6 +140,33 @@ namespace OLTPWebApp.Components.Pages.SamplePages
             UpdateTotal();
         }
 
+        private void SyncPrice(InvoiceLineView line)
+        {
+            line.Price = parts
+                .Where(x => x.PartID == line.PartID)
+                .Select(x => x.Price)
+                .FirstOrDefault();
+            UpdateTotal();
+        }
+
+        private async Task DeleteLine(InvoiceLineView line)
+        {
+            bool? answer = await DialogService.ShowMessageBoxAsync("Confirm Delete",
+                $"Are you sure you want to remove {line.PartDescription} from the invoice?",
+                yesText: "Delete", cancelText: "Cancel");
+            if (answer != true)
+                return;
+
+            // A line that was never saved can just be removed from the list.
+            //  A saved line is a soft delete: the flag is saved with the invoice.
+            //  Note: We can check the invoiceLineID to see if the invoiceline is new
+            if (line.InvoiceLineID == 0)
+                invoice.InvoiceLines.Remove(line);
+            else
+                line.RemoveFromViewFlag = true;
+
+            UpdateTotal();
+        }
         private void QuantityEdited(InvoiceLineView line, int newQualtity)
         {
             line.Quantity = newQualtity;
@@ -151,6 +178,77 @@ namespace OLTPWebApp.Components.Pages.SamplePages
             UpdateTotal();
         }
 
+        private void SaveInvoice()
+        {
+            ClearMessages();
+
+            try
+            {
+                bool isNew = invoice.InvoiceID == 0;
+                var result = isNew
+                    ? InvoiceService.AddInvoice(invoice)
+                    : InvoiceService.UpdateInvoice(invoice);
+
+                if (result.IsSuccess)
+                {
+                    invoice = result.Value ?? new();
+                    feedbackMessage = isNew
+                        ? $"Invoice #{invoice.InvoiceID} was created."
+                        : $"Invoice #{invoice.InvoiceID} was saved.";
+                    edited = false;
+                }
+                else
+                    errorDetails = ResultHelpers.GetErrorMessages(result.Errors);
+            }
+            catch(Exception ex)
+            {
+                errorMessage = ex.GetBaseException().Message;
+            }
+        }
+
+        private async Task DeleteInvoice()
+        {
+            ClearMessages();
+
+            bool? answer = await DialogService.ShowMessageBoxAsync(
+                "Confirm Delete",
+                $"Are you sure you want to delete invoice #{invoice.InvoiceID}?",
+                yesText: "Delete",
+                cancelText: "Cancel");
+            //answer is true for Yes, null if the user cancels or closes the dialog
+            if (answer != true)
+                return;
+
+            try
+            {
+                var result = InvoiceService.DeleteInvoice(invoice.InvoiceID);
+                if (result.IsSuccess)
+                {
+                    Snackbar.Add($"Invoice #{invoice.InvoiceID} was deleted.", Severity.Success);
+                    NavigationManager.NavigateTo($"/SamplePages/CustomerEdit/{CustomerID}");
+                }
+                else
+                    errorDetails = ResultHelpers.GetErrorMessages(result.Errors);
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.GetBaseException().Message;
+            }
+        }
+
+        private async Task CloseInvoice()
+        {
+            //Anytime the user could lose changes, ask first
+            if(edited)
+            {
+                bool? answer = await DialogService.ShowMessageBoxAsync("Unsaved Changes",
+                    "Are you sure you want to leave? All unsaved changes to the invoice will be lost.",
+                    yesText: "Yes", noText: "No");
+                if (answer != true)
+                    return;
+            }
+            NavigationManager.NavigateTo($"/SamplePages/CustomerEdit/{CustomerID}");
+        }
         // The page shows the totals as the user works. The service recalculates them when it saves.
         private void UpdateTotal()
         {

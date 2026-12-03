@@ -120,7 +120,7 @@ namespace OLTPSystem.BLL
             return result.WithValue(invoice);
         }
 
-        private Result<InvoiceView> AddInvoice(InvoiceView newInvoice)
+        public Result<InvoiceView> AddInvoice(InvoiceView newInvoice)
         {
             var result = new Result<InvoiceView>();
 
@@ -150,7 +150,7 @@ namespace OLTPSystem.BLL
             return SaveInvoice(invoice, result);
         }
 
-        private Result<InvoiceView> UpdateInvoice(InvoiceView editInvoice)
+        public Result<InvoiceView> UpdateInvoice(InvoiceView editInvoice)
         {
             var result = new Result<InvoiceView>();
 

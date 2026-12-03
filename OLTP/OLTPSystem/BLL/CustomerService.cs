@@ -110,6 +110,7 @@ namespace OLTPSystem.BLL
                     RemoveFromViewFlag = x.RemoveFromViewFlag,
                     HasInvoices = x.Invoices.Any(),
                     Invoices = x.Invoices
+                        .Where(i => !i.RemoveFromViewFlag)
                         .Select(i => new InvoiceListView
                         {
                             InvoiceID = i.InvoiceID,
