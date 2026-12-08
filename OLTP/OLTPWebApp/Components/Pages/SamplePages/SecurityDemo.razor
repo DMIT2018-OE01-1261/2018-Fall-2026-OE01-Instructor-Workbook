@@ -1,5 +1,49 @@
-﻿<h3>SecurityDemo</h3>
+﻿@page "/SamplePages/SecurityDemo"
+@using Microsoft.AspNetCore.Authorization
 
-@code {
+@* Step 1: a login a required. Routes.razor sends anyone who is not logged in to the login page *@
+@* @attribute [Authorize(Roles = "Manager")] *@
+@attribute [Authorize]
 
-}
+<PageTitle>Security Demo</PageTitle>
+
+<MudText Typo="Typo.h3">Security Demo</MudText>
+
+<DMIT2018FeedbackAndErrorDisplay ErrorDetails="@errorDetails" ErrorMessage="@errorMessage" FeedbackMessage="@feedbackMessage" />
+
+@* Step 2: show who is using the page, get the info from the claims added at login *@
+<MudPaper Elevation="4" Class="pa-4 mt-2">
+	<MudText Typo="Typo.h6"><strong>Employee: </strong>@fullName</MudText>
+	<MudText Typo="Typo.h6"><strong>Role(s): </strong>@roles</MudText>
+	<MudText Typo="Typo.h6"><strong>Employee ID: </strong>@employeeID</MudText>
+</MudPaper>
+
+@* Step 3: a role check inside the page. The wrong role sees a warning instead of the content.*@
+<AuthorizeView Roles="Manager">
+	<Authorized>
+		<MudPaper Elevation="4" Class="pa-4 mt-2">
+			<MudText Typo="Typo.h5">Invoices</MudText>
+			<MudText Class="mb-2">Managers can see this part of the page</MudText>
+			<MudText>Only you have the power to Delete</MudText>
+		</MudPaper>
+	</Authorized>
+	<NotAuthorized>
+		<MudAlert Severity="Severity.Warning" Class="mt-2">
+			You do not have the role needed to see this part of the page.
+		</MudAlert>
+	</NotAuthorized>
+</AuthorizeView>
+
+<MudStack Row Spacing="2">
+	<MudButton Variant="Variant.Filled"
+			   Color="Color.Primary"
+			   OnClick="SaveSomething">
+		Save (Any Role)   
+	</MudButton>
+	<MudButton Variant="Variant.Filled"
+			   Color="Color.Primary"
+			   Disabled="@(!isManager)"
+			   OnClick="ManagerOnlyAction">
+		Delete (Manager only)
+	</MudButton>
+</MudStack>

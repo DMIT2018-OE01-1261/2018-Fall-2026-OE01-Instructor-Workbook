@@ -55,6 +55,9 @@ builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.Requ
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
+// The logged-in employee's ID for pages that save
+builder.Services.AddScoped<EmployeeAccessor>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
