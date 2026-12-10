@@ -1,0 +1,25 @@
+﻿@page "/SamplePages/StepperBasics"
+
+<PageTitle>Stepper Basics</PageTitle>
+<MudText Typo="Typo.h3">Stepper Basics</MudText>
+
+@if(!string.IsNullOrWhiteSpace(errorMessage))
+{
+	<MudAlert Severity="Severity.Error">@errorMessage</MudAlert>
+}
+
+<MudStepper OnPreviewInteraction="CheckStep">
+	<ChildContent>
+		<MudStep Title="Name">
+			<MudTextField @bind-Value="customerName" Label="Your name" />
+		</MudStep>
+		<MudStep Title="Pizzas">
+			<MudNumericField @bind-Value="quantity" Label="How many pizzas?" Min="0" />
+		</MudStep>
+		<MudStep Title="Confirm">
+			<MudText>
+				@customerName is ordering @quantity pizza(s) for @((quantity * 12.50m).ToString("C2")).
+			</MudText>
+		</MudStep>
+	</ChildContent>
+</MudStepper>

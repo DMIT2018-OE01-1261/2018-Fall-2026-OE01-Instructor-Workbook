@@ -1,0 +1,172 @@
+﻿@page "/SamplePages/InvoiceStepper"
+
+@using Microsoft.AspNetCore.Authorization
+@using OLTPSystem.ViewModels
+@* Only logged-in employees can make an invoice (see SecurityDemo) *@
+@attribute [Authorize]
+
+<PageTitle>New Invoice (Stepper)</PageTitle>
+
+<MudText Typo="Typo.h3">New Invoice</MudText>
+<MudText Typo="Typo.subtitle1" Class="mb-2">Employee: @employeeName (@employeeID)</MudText>
+
+<DMIT2018FeedbackAndErrorDisplay ErrorDetails="@errorDetails" ErrorMessage="@errorMessage" FeedbackMessage="@feedbackMessage" />
+
+@* One page, three steps. All the data (the customer, the lines, the totals) lives in the
+   code behind, so moving between steps never loses anything.
+   OnPreviewInteraction runs BEFORE the stepper moves, so it can stop a step that is not finished. *@
+<MudStepper @ref="stepper"
+            @bind-ActiveIndex="activeStep"
+            OnPreviewInteraction="OnStepperInteraction"
+            ShowResetButton
+            Class="mt-2">
+    <ChildContent>
+
+        @* ===== Step 1: choose the customer ===== *@
+        <MudStep Title="Customer"
+                 SecondaryText="@(invoice.CustomerID == 0 ? "Find and select" : invoice.CustomerName)">
+            <MudStack Row AlignItems="AlignItems.Center" Spacing="4">
+                <MudTextField @bind-Value="lastName"
+                              Label="Last Name"
+                              Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="phone"
+                              Label="Phone"
+                              Variant="Variant.Outlined" />
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="SearchCustomers">
+                    Search
+                </MudButton>
+            </MudStack>
+
+            <MudDataGrid Items="customers" Class="mt-2" Striped Dense>
+                <Columns>
+                    <TemplateColumn>
+                        <CellTemplate>
+                            <MudButton Variant="Variant.Outlined"
+                                       Size="Size.Small"
+                                       Color="Color.Primary"
+                                       Disabled="@(context.Item.CustomerID == invoice.CustomerID)"
+                                       OnClick="() => SelectCustomer(context.Item)">
+                                @(context.Item.CustomerID == invoice.CustomerID ? "Selected" : "Select")
+                            </MudButton>
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <PropertyColumn Property="x => x.FullName" Title="Name" />
+                    <PropertyColumn Property="x => x.Phone" Title="Phone" />
+                    <PropertyColumn Property="x => x.Address" Title="Address" />
+                </Columns>
+                <NoRecordsContent>
+                    <MudText>Search by last name or phone.</MudText>
+                </NoRecordsContent>
+            </MudDataGrid>
+        </MudStep>
+
+        @* ===== Step 2: add the parts (the same controls as InvoiceEdit) ===== *@
+        <MudStep Title="Parts" SecondaryText="@($"{ActiveLines.Count} part(s)")">
+            <MudStack Row AlignItems="AlignItems.Center" Spacing="4">
+                <MudSelect Variant="Variant.Outlined"
+                           Label="Category"
+                           Placeholder="Select a Category..."
+                           Value="categoryID"
+                           ValueChanged="(int? newCategoryID) => CategoryChanged(newCategoryID)">
+                    @foreach (var category in categories)
+                    {
+                        <MudSelectItem T="int?" Value="category.CategoryID">@category.CategoryName</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect Variant="Variant.Outlined"
+                           Label="Part"
+                           Placeholder="Select a Part..."
+                           @bind-Value="selectedPart"
+                           Disabled="@(categoryID == null)">
+                    @foreach (var part in PartsToAdd)
+                    {
+                        <MudSelectItem T="InvoicePartView" Value="part">@part.Description (@part.QOH in stock)</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudNumericField @bind-Value="quantity"
+                                 Variant="Variant.Outlined"
+                                 Label="Quantity"
+                                 Immediate
+                                 Min="0"
+                                 Max="@(selectedPart?.QOH ?? 0)"
+                                 Disabled="@(selectedPart == null)" />
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="@(selectedPart == null || quantity <= 0)"
+                           OnClick="AddPart">
+                    Add Part
+                </MudButton>
+            </MudStack>
+
+            <MudDataGrid Items="ActiveLines"
+                         Class="mt-2"
+                         Striped
+                         Dense
+                         ReadOnly="false"
+                         EditMode="DataGridEditMode.Cell"
+                         EditTrigger="DataGridEditTrigger.OnRowClick">
+                <Columns>
+                    <PropertyColumn Property="x => x.PartDescription" Title="Description" Editable="false" />
+                    <PropertyColumn Property="x => x.Quantity" Title="Quantity">
+                        <EditTemplate>
+                            <MudNumericField Value="context.Item.Quantity"
+                                             ValueChanged="(int newQuantity) => QuantityEdited(context.Item, newQuantity)"
+                                             Immediate
+                                             Margin="Margin.Dense"
+                                             Min="1" />
+                        </EditTemplate>
+                    </PropertyColumn>
+                    <PropertyColumn Property="x => x.Price" Title="Price" Format="C2" Editable="false" />
+                    <PropertyColumn Property="x => x.ExtendedPrice" Title="Ext. Price" Format="C2" Editable="false" />
+                    <TemplateColumn Editable="false">
+                        <CellTemplate>
+                            <MudIconButton Color="Color.Error"
+                                           Icon="@Icons.Material.Filled.Delete"
+                                           OnClick="() => RemoveLine(context.Item)" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                </Columns>
+                <NoRecordsContent>
+                    <MudText>No parts on this invoice yet.</MudText>
+                </NoRecordsContent>
+            </MudDataGrid>
+
+            <MudText Typo="Typo.h6" Align="Align.Right" Class="mt-2">
+                Subtotal @invoice.SubTotal.ToString("C2") | Tax @invoice.Tax.ToString("C2") | <strong>Total @invoice.Total.ToString("C2")</strong>
+            </MudText>
+        </MudStep>
+
+        @* ===== Step 3: review, then Complete saves the invoice ===== *@
+        <MudStep Title="Review and Save">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText><strong>Customer: </strong>@invoice.CustomerName</MudText>
+                <MudText><strong>Employee: </strong>@invoice.EmployeeName</MudText>
+                <MudText><strong>Date: </strong>@invoice.InvoiceDate.ToShortDateString()</MudText>
+                <MudDivider Class="my-2" />
+                @foreach (var line in ActiveLines)
+                {
+                    <MudText>@line.Quantity x @line.PartDescription @@ @line.Price.ToString("C2") = @line.ExtendedPrice.ToString("C2")</MudText>
+                }
+                <MudDivider Class="my-2" />
+                <MudText><strong>Subtotal: </strong>@invoice.SubTotal.ToString("C2")</MudText>
+                <MudText><strong>Tax: </strong>@invoice.Tax.ToString("C2")</MudText>
+                <MudText Typo="Typo.h6"><strong>Total: </strong>@invoice.Total.ToString("C2")</MudText>
+            </MudPaper>
+            <MudText Class="mt-2">Click <strong>Complete</strong> to save the invoice.</MudText>
+        </MudStep>
+
+    </ChildContent>
+
+    @* Shown once every step is complete, i.e. after the invoice is saved *@
+    <CompletedContent>
+        <MudAlert Severity="Severity.Success">Invoice #@invoice.InvoiceID was saved for @invoice.CustomerName.</MudAlert>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Class="mt-2"
+                   OnClick="StartOver">
+            Start a New Invoice
+        </MudButton>
+    </CompletedContent>
+</MudStepper>
